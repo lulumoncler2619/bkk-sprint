@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BKK Sprint — Morning Commute Countdown</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --go: #22c55e;
+      --warn: #f59e0b;
+      --miss: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+    }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.95rem; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .route-title { font-size: 0.95rem; color: var(--muted); }
+    .countdown {
+      font-size: 3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .status-badge {
+      display: inline-block;
+      margin: 0 auto;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .status-chill { background: rgba(34, 197, 94, 0.18); color: var(--go); }
+    .status-leave { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .status-rush { background: rgba(239, 68, 68, 0.2); color: var(--miss); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section h2 { font-size: 0.95rem; color: var(--text); }
+    .btn-small {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .times-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .time-pill {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .time-pill.next {
+      border-color: var(--accent);
+      color: #e9d5ff;
+      font-weight: 700;
+    }
+    .time-pill button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .edit-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .edit-panel.open { display: flex; }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.5;
+      padding: 4px 8px 16px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>BKK Sprint</h1>
+      <div class="clock" id="liveClock">--:--:--</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tab0" onclick="switchRoute(0)">To School</button>
+      <button class="tab" id="tab1" onclick="switchRoute(1)">Home / Afternoon</button>
+    </div>
+
+    <section class="hero-card">
+      <div class="route-title" id="routeLabel">Bus 64 / 164 → Hűvösvölgy</div>
+      <div class="countdown" id="countdownText">-- min</div>
+      <div class="status-badge status-chill" id="statusBadge">Checking schedule...</div>
+      <div class="meta" id="nextMeta">Next departure: --:-- · Walk to stop: 6 min</div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2>Saved Departures</h2>
+        <button class="btn-small" onclick="toggleEdit()">Edit Route</button>
+      </div>
+
+      <div class="times-list" id="timesList"></div>
+
+      <div class="edit-panel" id="editPanel">
+        <input type="text" id="routeNameInput" placeholder="Route name (e.g. Bus 64 to School)" />
+        <div class="row">
+          <input type="number" id="walkMinInput" min="1" max="60" placeholder="Walk mins" />
+          <button class="btn-primary" onclick="saveRouteInfo()">Save Info</button>
+        </div>
+        <div class="row">
+          <input type="time" id="newTimeInput" />
+          <button class="btn-primary" onclick="addTime()">+ Add Time</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Saved locally in this browser on this device only. Nothing is sent to any server.
+      Avoid entering private notes on shared school computers.
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "bkk-sprint-routes-v1";
+
+    const defaultData = [
+      {
+        tab: "To School",
+        label: "Morning Bus → School Stop",
+        walkMinutes: 6,
+        times: ["07:12", "07:24", "07:36", "07:48", "08:00", "08:15"]
+      },
+      {
+        tab: "Going Home",
+        label: "Afternoon Bus → Home",
+        walkMinutes: 5,
+        times: ["14:10", "14:25", "14:40", "15:00", "15:20", "15:45"]
+      }
+    ];
+
+    let routes = loadRoutes();
+    let activeIndex = 0;
+
+    function loadRoutes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultData;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length === 2 ? parsed : defaultData;
+      } catch {
+        return defaultData;
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(routes));
+    }
+
+    function switchRoute(idx) {
+      activeIndex = idx;
+      document.getElementById("tab0").classList.toggle("active", idx === 0);
+      document.getElementById("tab1").classList.toggle("active", idx === 1);
+      syncEditInputs();
+      render();
+    }
+
+    function toggleEdit() {
+      const panel = document.getElementById("editPanel");
+      panel.classList.toggle("open");
+      syncEditInputs();
+    }
+
+    function syncEditInputs() {
+      const r = routes[activeIndex];
+      document.getElementById("routeNameInput").value = r.label;
+      document.getElementById("walkMinInput").value = r.walkMinutes;
+    }
+
+    function saveRouteInfo() {
+      const name = document.getElementById("routeNameInput").value.trim();
+      const walk = parseInt(document.getElementById("walkMinInput").value, 10);
+      if (name) routes[activeIndex].label = name;
+      if (!isNaN(walk) && walk >= 1 && walk <= 60) {
+        routes[activeIndex].walkMinutes = walk;
+      }
+      persist();
+      render();
+    }
+
+    function addTime() {
+      const val = document.getElementById("newTimeInput").value;
+      if (!val) return;
+      const list = routes[activeIndex].times;
+      if (!list.includes(val)) {
+        list.push(val);
+        list.sort();
+        persist();
+        render();
+      }
+      document.getElementById("newTimeInput").value = "";
+    }
+
+    function removeTime(timeStr) {
+      routes[activeIndex].times = routes[activeIndex].times.filter(t => t !== timeStr);
+      persist();
+      render();
+    }
+
+    function toSeconds(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 3600 + m * 60;
+    }
+
+    function render() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toTimeString().slice(0, 8);
+
+      const route = routes[activeIndex];
+      document.getElementById("routeLabel").textContent = route.label;
+
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const sorted = [...route.times].sort();
+
+      let nextTime = null;
+      let diffSec = 0;
+
+      for (const t of sorted) {
+        const tSec = toSeconds(t);
+        if (tSec > nowSec) {
+          nextTime = t;
+          diffSec = tSec - nowSec;
+          break;
+        }
+      }
+
+      let isTomorrow = false;
+      if (!nextTime && sorted.length > 0) {
+        nextTime = sorted[0];
+        diffSec = (24 * 3600 - nowSec) + toSeconds(nextTime);
+        isTomorrow = true;
+      }
+
+      const countdownEl = document.getElementById("countdownText");
+      const badgeEl = document.getElementById("statusBadge");
+      const metaEl = document.getElementById("nextMeta");
+
+      if (!nextTime) {
+        countdownEl.textContent = "No times";
+        badgeEl.textContent = "Tap Edit Route to add departures";
+        badgeEl.className = "status-badge status-chill";
+        metaEl.textContent = `Walk to stop: ${route.walkMinutes} min`;
+      } else {
+        const minsLeft = Math.floor(diffSec / 60);
+        const secsLeft = diffSec % 60;
+        const leaveInMin = minsLeft - route.walkMinutes;
+
+        if (minsLeft >= 60) {
+          const h = Math.floor(minsLeft / 60);
+          const m = minsLeft % 60;
+          countdownEl.textContent = `${h}h ${m}m`;
+        } else {
+          countdownEl.textContent = `${minsLeft}m ${String(secsLeft).padStart(2, "0")}s`;
+        }
+
+        if (isTomorrow || leaveInMin > 5) {
+          badgeEl.textContent = isTomorrow
+            ? "Done for today · Next bus tomorrow"
+            : `Leave in ${leaveInMin} min`;
+          badgeEl.className = "status-badge status-chill";
+        } else if (leaveInMin >= 0) {
+          badgeEl.textContent = leaveInMin === 0 ? "LEAVE RIGHT NOW" : `Walk out in ${leaveInMin} min!`;
+          badgeEl.className = "status-badge status-leave";
+        } else {
+          badgeEl.textContent = "Too late for this one — catch next";
+          badgeEl.className = "status-badge status-rush";
+        }
+
+        const following = sorted.find(t => toSeconds(t) > toSeconds(nextTime));
+        const followingText = following ? ` · Following: ${following}` : "";
+        metaEl.textContent = `Bus at ${nextTime} · ${route.walkMinutes} min walk${followingText}`;
+      }
+
+      const listEl = document.getElementById("timesList");
+      listEl.innerHTML = "";
+      sorted.forEach(t => {
+        const pill = document.createElement("div");
+        pill.className = "time-pill" + (t === nextTime && !isTomorrow ? " next" : "");
+        pill.innerHTML = `<span>${t}</span><button title="Remove" onclick="removeTime('${t}')">&times;</button>`;
+        listEl.appendChild(pill);
+      });
+    }
+
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
